@@ -588,15 +588,107 @@ data.js                      <span class="c">GENERADO: no editar</span></pre></d
   POIs (abriendo su ficha), hace panorámicas y compara semanas, con subtítulos
   y narración. Cada recorrido es <strong>un archivo</strong> en
   <code>contenido/recorridos/</code>, y el nombre del archivo es su id:
-  <code>robots.json</code> es el recorrido <code>robots</code>. Para crear uno
-  nuevo alcanza con agregar un archivo.</p>
+  <code>mezanine.txt</code> es el recorrido <code>mezanine</code> y
+  <code>robots.json</code> es <code>robots</code>. Para crear uno nuevo alcanza
+  con agregar un archivo.</p>
 
   <div class="rejilla">
     <div class="tarjeta"><h4>A medida</h4><p>Elegís exactamente qué puntos, en qué orden, hacia dónde mira y <strong>cuántos segundos</strong> dura cada paso. Ideal para recorridos temáticos (robots, VR, seguridad...).</p></div>
     <div class="tarjeta"><h4>Por tiempo</h4><p>Un mismo guion en varias duraciones (3, 10 y 15 min). Cada versión dura exactamente eso y el tiempo se reparte solo. Es el recorrido <code>general</code>.</p></div>
   </div>
 
-  <h3>Un recorrido a medida, paso a paso</h3>
+  <h3>Dos formas de escribirlo</h3>
+  <p>Un recorrido se puede escribir como <strong>guion de texto</strong>
+  (<code>.txt</code>) o como <strong>JSON</strong> (<code>.json</code>). Hacen
+  exactamente lo mismo y el compilador los revisa igual. El guion de texto es
+  lo recomendado: se escribe casi como un libreto, sin llaves, comillas ni
+  comas. El JSON sigue funcionando (así están <code>general</code> y
+  <code>robots</code>), pero no puede haber un <code>.txt</code> y un
+  <code>.json</code> con el mismo nombre.</p>
+
+  <h3>Guion de texto (recomendado)</h3>
+<div class="bloque"><span class="etiqueta">ejemplo (basado en contenido/recorridos/mezanine.txt)</span><pre><span class="k"># El mezanine (piso 2)</span>                                  <span class="c">← título</span>
+descripcion: Un recorrido corto por el segundo piso.
+orden: 3                                               <span class="c">← posición en la lista</span>
+
+<span class="c">// las líneas que empiezan con // son comentarios</span>
+
+<span class="k">== Ala oriental · colivri-a</span>                            <span class="c">← parada: título · punto</span>
+
+<span class="s">-- panorámica · 16 s</span>                                   <span class="c">← paso: tipo · duración</span>
+Subimos al segundo piso de Colivrí: el mezanine. Es una planta
+abierta que da al vacío sobre el piso uno.             <span class="c">← lo que se lee y se narra</span>
+
+<span class="s">-- poi baranda-vacio · 16 s</span>                            <span class="c">← apunta al POI y abre su ficha</span>
+Desde la baranda se ve el piso uno a doble altura.
+
+<span class="s">-- comparar decoracion-halloween · semana 2026-W44 · con 2026-W39 · 20 s</span>
+El mezanine también cambia con las fechas del año.
+
+<span class="s">-- vista · ath -150 · atv 10 · fov 70 · 10 s</span>            <span class="c">← mira a un lugar sin POI</span>
+Y al fondo, la zona de pruebas.
+
+<span class="k">== Ala norte · colivri-b</span>
+
+<span class="s">-- poi oficina-encargado · 16 s</span>
+Al fondo está la oficina del encargado. Aquí termina el recorrido.</pre></div>
+
+  <div class="tabla"><table>
+    <tr><th>Línea</th><th>Qué es</th></tr>
+    <tr><td><code># Título</code></td><td>El nombre del recorrido. Debajo, antes de la primera parada, pueden ir <code>descripcion:</code>, <code>orden:</code>, <code>oculto: si</code>, <code>semana:</code> y <code>version:</code>.</td></tr>
+    <tr><td><code>== Título · punto</code></td><td>Empieza una parada en ese punto. El título es opcional (por defecto, el nombre del punto). Con <code>· semana X</code> se fija la semana de toda la parada.</td></tr>
+    <tr><td><code>-- tipo</code></td><td>Empieza un paso: <code>panorámica</code>, <code>poi &lt;id&gt;</code>, <code>comparar [&lt;id&gt;]</code> o <code>vista</code> (ver <a href="#tipos-paso">tipos de paso</a>). Las líneas de abajo son su texto; puede ocupar varias.</td></tr>
+    <tr><td><code>// …</code></td><td>Comentario: se ignora. Sirve para dejar notas a quien edite después.</td></tr>
+  </table></div>
+
+  <p>Opciones de un paso, en cualquier orden, separadas por <code>·</code> (o
+  por <code>|</code>, que es más fácil de escribir):</p>
+  <div class="tabla"><table>
+    <tr><th>Opción</th><th>Qué hace</th></tr>
+    <tr><td><code>14 s</code></td><td>Cuánto dura el paso.</td></tr>
+    <tr><td><code>semana X</code>, <code>con X</code></td><td>Qué semana muestra y contra cuál compara (ver <a href="#semanas-rec">las semanas</a>).</td></tr>
+    <tr><td><code>ath N</code>, <code>atv N</code>, <code>fov N</code></td><td>Hacia dónde mira y con cuánto zoom.</td></tr>
+    <tr><td><code>peso N</code>, <code>desde N</code></td><td>Solo en recorridos por tiempo (abajo).</td></tr>
+    <tr><td><code>audio audio/…/x.mp3</code></td><td>Usar una grabación propia en vez del audio automático.</td></tr>
+    <tr><td><code>sin audio</code></td><td>Ese paso va solo con subtítulos.</td></tr>
+  </table></div>
+
+  <p><strong>Varias duraciones (3, 10, 15 min):</strong> una línea
+  <code>version:</code> por cada una, y el texto propio de cada versión
+  marcado con <code>[N]</code>. Un texto sin <code>[N]</code> vale para todas
+  las versiones que no tengan uno propio.</p>
+<div class="bloque"><pre><span class="k"># Recorrido guiado por Colivri</span>
+version: 3 · Express · Lo esencial.
+version: 10 · Estándar · Los seis puntos.
+
+<span class="k">== colivri-e</span>
+
+<span class="s">-- panorámica · peso 1.3</span>                             <span class="c">← en todas las versiones</span>
+[3] Bienvenidos... (versión corta)
+[10] Bienvenidos... (versión larga, puede ocupar
+varias líneas)
+
+<span class="s">-- poi escalera · desde 10</span>                            <span class="c">← solo en la de 10 minutos</span>
+Esta escalera es la única conexión con el mezanine.</pre></div>
+
+  <div class="nota bien">
+    <strong>El audio se maneja solo</strong>
+    <p>En un guion de texto no hace falta nombrar los archivos de audio: cada
+    texto tiene el suyo, con un nombre que sale del propio texto. Si se cambia
+    una frase, ese paso pide un audio nuevo (<code>generar_audios.py</code> lo
+    crea) y nunca suena una grabación vieja con el texto nuevo.</p>
+  </div>
+  <div class="nota">
+    <strong>Los errores dicen la línea</strong>
+    <p>El compilador muestra todos los errores juntos, cada uno con su línea:</p>
+  </div>
+<div class="bloque"><pre>x contenido/recorridos/mezanine.txt: linea 12 (colivri-a):
+  el POI 'baranda-vaci' no existe en ninguna semana de colivri-a
+  (revisar como esta escrito)</pre></div>
+
+  <h3>El mismo formato en JSON</h3>
+  <p>Para quien prefiera JSON, o para entender los recorridos que ya están
+  escritos así. Los campos son los mismos que las opciones del guion.</p>
 <div class="bloque"><span class="etiqueta">contenido/recorridos/robots.json</span><pre>{
   <span class="k">"titulo"</span>: <span class="s">"Robots del laboratorio"</span>,
   <span class="k">"descripcion"</span>: <span class="s">"Un recorrido corto solo por los robots."</span>,
@@ -637,7 +729,7 @@ data.js                      <span class="c">GENERADO: no editar</span></pre></d
   ]
 }</pre></div>
 
-  <h3>Tipos de paso</h3>
+  <h3 id="tipos-paso">Tipos de paso</h3>
   <div class="tabla"><table>
     <tr><th>tipo</th><th>Qué hace la cámara</th><th>Necesita</th></tr>
     <tr><td><code>panoramica</code></td><td>Una vuelta lenta alrededor del punto.</td><td>nada</td></tr>
@@ -662,7 +754,7 @@ data.js                      <span class="c">GENERADO: no editar</span></pre></d
     <tr><td><code>audio</code></td><td>paso</td><td>Opcional. Archivo dentro de <code>contenido/recorridos/audio/</code>.</td></tr>
   </table></div>
 
-  <h3>Las semanas: siempre las más recientes</h3>
+  <h3 id="semanas-rec">Las semanas: siempre las más recientes</h3>
   <p>Si un paso no dice <code>semana</code>, muestra <strong>la foto más
   reciente</strong> de su punto. Así los recorridos se actualizan solos cada
   semana, sin tocar nada. Cuando hace falta otra semana:</p>
@@ -690,7 +782,7 @@ data.js                      <span class="c">GENERADO: no editar</span></pre></d
     si no, dentro de unas semanas el texto y la foto ya no coinciden.</p>
   </div>
 
-  <h3>Recorridos por tiempo (3, 10, 15 minutos)</h3>
+  <h3>Recorridos por tiempo en JSON</h3>
   <p>Llevan <code>versiones</code>. En vez de <code>segundos</code>, cada paso
   dice desde qué versión aparece (<code>desde</code>) y cuánto tiempo se lleva
   respecto de los demás (<code>peso</code>). El compilador reparte la duración
@@ -748,8 +840,10 @@ index.html?recorrido=10            <span class="c">← la versión de 10 min del
 <span class="p">&gt;</span> py herramientas/generar_audios.py --recorrido robots   <span class="c"># solo un recorrido</span>
 <span class="p">&gt;</span> py herramientas/generar_audios.py --forzar             <span class="c"># regenerar después de cambiar textos</span>
 <span class="p">&gt;</span> py compilar_tour.py build</pre></div>
-  <p>Lee el <code>texto</code> de cada paso y crea el archivo indicado en su
-  <code>audio</code>. Usa las voces de Microsoft, así que necesita internet (los
+  <p>Lee el <code>texto</code> de cada paso y crea su archivo de audio (en un
+  <code>.json</code>, el indicado en <code>audio</code>; en un guion
+  <code>.txt</code>, el automático). En un guion de texto no hace falta
+  <code>--forzar</code> al cambiar un texto: el paso ya pide un audio nuevo. Usa las voces de Microsoft, así que necesita internet (los
   textos se envían a ese servicio). Para cambiar la voz:
   <code>--voz es-CO-GonzaloNeural</code>.</p>
 
@@ -820,6 +914,18 @@ index.html?recorrido=10            <span class="c">← la versión de 10 min del
     <p>Un paso de recorrido apunta a un POI que no está en esa semana. Revisar
     que el <code>id</code> esté bien escrito (distingue mayúsculas) y que el POI
     exista en la semana pedida.</p>
+  </div></details>
+
+  <details><summary>linea 7: texto fuera de un paso</summary><div>
+    <p>En un guion <code>.txt</code>, todo texto tiene que ir debajo de una
+    línea <code>-- tipo</code>. Pasa cuando falta esa línea o cuando el texto
+    quedó entre <code>== parada</code> y el primer paso.</p>
+  </div></details>
+
+  <details><summary>no entiendo la opcion 'rapido'</summary><div>
+    <p>En un guion <code>.txt</code>, una opción del paso está mal escrita. La
+    duración se escribe como <code>14 s</code>; las demás opciones son las de
+    la tabla de la <a href="#recorridos">sección 10</a>.</p>
   </div></details>
 
   <details><summary>falta 'segundos' (el recorrido no tiene 'versiones')</summary><div>
