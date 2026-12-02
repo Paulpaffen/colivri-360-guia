@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colivri 360 · Guía de contenido</title>
+<meta name="description" content="Cómo agregar fotos, semanas, puntos, POIs y recorridos guiados al tour 360 del laboratorio Colivri.">
+<style>
+  :root {
+    --fondo: #0b111b;
+    --panel: #111a27;
+    --panel-2: #162132;
+    --borde: #22314a;
+    --texto: #e4ebf5;
+    --suave: #9fb0c8;
+    --acento: #7fe0a8;
+    --acento-2: #8fb8ff;
+    --aviso: #ffc454;
+    --peligro: #ff8a7a;
+    --codigo: #0a0f18;
+    --radio: 12px;
+    --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--acento-2); }
+  code { font-family: var(--mono); font-size: .88em; }
+  :not(pre) > code {
+    background: var(--panel-2);
+    border: 1px solid var(--borde);
+    padding: .08em .38em;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  /* ---------------------------------------------------------- layout */
+  .marco { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: 100vh; }
+  nav.indice {
+    position: sticky; top: 0; align-self: start;
+    height: 100vh; overflow: auto;
+    padding: 28px 20px 40px;
+    border-right: 1px solid var(--borde);
+    background: #0d1420;
+  }
+  .marca { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-weight: 700; font-size: 17px; }
+  .marca .punto { width: 10px; height: 10px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 12px var(--acento); }
+  .subtitulo-marca { color: var(--suave); font-size: 13px; margin: 0 0 22px; }
+  nav.indice ol { list-style: none; margin: 0; padding: 0; counter-reset: sec; }
+  nav.indice li { counter-increment: sec; }
+  nav.indice a {
+    display: block; padding: 6px 10px; border-radius: 8px;
+    color: var(--suave); text-decoration: none; font-size: 14.5px;
+  }
+  nav.indice a::before { content: counter(sec) ". "; color: #5d6f8a; }
+  nav.indice a:hover { background: var(--panel); color: var(--texto); }
+  nav.indice a.activo { background: rgba(127,224,168,.1); color: var(--acento); }
+
+  main { padding: 48px clamp(20px, 5vw, 72px) 120px; max-width: 980px; }
+  header.portada { margin-bottom: 40px; }
+  header.portada h1 { font-size: clamp(30px, 4vw, 42px); line-height: 1.15; margin: 0 0 14px; }
+  header.portada p { color: var(--suave); font-size: 18px; margin: 0; max-width: 680px; }
+  section { padding-top: 26px; margin-top: 30px; border-top: 1px solid var(--borde); }
+  h2 { font-size: 27px; margin: 0 0 14px; line-height: 1.25; }
+  h2 .num { color: var(--acento); font-variant-numeric: tabular-nums; margin-right: 8px; }
+  h3 { font-size: 19px; margin: 30px 0 10px; }
+  p, li { max-width: 72ch; }
+  .tl { color: var(--suave); }
+
+  /* ---------------------------------------------------------- código */
+  .bloque { position: relative; margin: 14px 0 20px; }
+  .bloque .etiqueta {
+    display: inline-block; font: 600 12px/1 var(--mono); color: var(--suave);
+    background: var(--panel-2); border: 1px solid var(--borde); border-bottom: none;
+    padding: 7px 10px; border-radius: 8px 8px 0 0;
+  }
+  pre {
+    margin: 0; padding: 16px 18px; overflow: auto;
+    background: var(--codigo); border: 1px solid var(--borde);
+    border-radius: 0 var(--radio) var(--radio) var(--radio);
+    font: 14px/1.6 var(--mono); color: #d7e2f2;
+  }
+  .bloque:not(:has(.etiqueta)) pre { border-radius: var(--radio); }
+  .copiar {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--panel-2); color: var(--suave);
+    border: 1px solid var(--borde); border-radius: 7px;
+    font: 12px system-ui, sans-serif; padding: 4px 10px; cursor: pointer;
+  }
+  .bloque:has(.etiqueta) .copiar { top: 36px; }
+  .copiar:hover { color: var(--texto); border-color: var(--acento); }
+  .c { color: #6f819c; }          /* comentario */
+  .k { color: #8fb8ff; }          /* clave JSON */
+  .s { color: #a8e06c; }          /* texto */
+  .n { color: #ffc454; }          /* numero */
+  .p { color: var(--acento); }    /* prompt */
+
+  /* ---------------------------------------------------------- notas */
+  .nota {
+    margin: 18px 0; padding: 14px 16px 14px 18px;
+    border-radius: var(--radio); border: 1px solid var(--borde);
+    border-left: 4px solid var(--acento-2); background: var(--panel);
+  }
+  .nota.ojo { border-left-color: var(--aviso); }
+  .nota.mal { border-left-color: var(--peligro); }
+  .nota.bien { border-left-color: var(--acento); }
+  .nota strong:first-child { display: block; margin-bottom: 3px; }
+  .nota p { margin: 0; }
+
+  /* ---------------------------------------------------------- tablas */
+  .tabla { overflow-x: auto; margin: 14px 0 22px; border: 1px solid var(--borde); border-radius: var(--radio); }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { background: var(--panel-2); color: var(--suave); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { white-space: nowrap; }
+
+  /* ---------------------------------------------------------- flujo */
+  .flujo { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin: 20px 0 8px; }
+  .caja {
+    flex: 1 1 160px; padding: 14px 16px; border-radius: var(--radio);
+    background: var(--panel); border: 1px solid var(--borde);
+  }
+  .caja b { display: block; font-family: var(--mono); font-size: 14px; color: var(--acento); margin-bottom: 4px; }
+  .caja span { color: var(--suave); font-size: 14px; }
+  .flecha { align-self: center; color: #5d6f8a; font-size: 22px; }
+
+  .pasos { counter-reset: paso; list-style: none; padding: 0; margin: 18px 0; }
+  .pasos > li { counter-increment: paso; position: relative; padding: 0 0 18px 46px; }
+  .pasos > li::before {
+    content: counter(paso); position: absolute; left: 0; top: 0;
+    width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    background: rgba(127,224,168,.12); color: var(--acento); border: 1px solid rgba(127,224,168,.4);
+  }
+  .pasos > li > strong { display: block; margin-bottom: 2px; }
+
+  /* línea de semanas para los POIs */
+  .semanas { margin: 18px 0 24px; border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
+  .fila { display: grid; grid-template-columns: 150px repeat(6, 1fr); border-bottom: 1px solid var(--borde); font-size: 13.5px; }
+  .fila:last-child { border-bottom: none; }
+  .fila > div { padding: 9px 10px; border-left: 1px solid var(--borde); text-align: center; }
+  .fila > div:first-child { border-left: none; text-align: left; color: var(--suave); font-family: var(--mono); font-size: 12.5px; }
+  .fila.cab > div { background: var(--panel-2); color: var(--suave); font-weight: 600; }
+  .si { background: rgba(127,224,168,.16); color: var(--acento); }
+  .si-t { background: rgba(255,196,84,.16); color: var(--aviso); }
+  .si-v { background: rgba(143,184,255,.18); color: var(--acento-2); }
+
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 16px 0 22px; }
+  .tarjeta { padding: 16px 18px; border-radius: var(--radio); background: var(--panel); border: 1px solid var(--borde); }
+  .tarjeta h4 { margin: 0 0 6px; font-size: 16px; }
+  .tarjeta p { margin: 0; color: var(--suave); font-size: 14.5px; }
+
+  details { margin: 10px 0; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--panel); }
+  summary { cursor: pointer; padding: 12px 16px; font-weight: 600; }
+  details > div { padding: 0 16px 6px; }
+
+  footer { margin-top: 70px; color: #5d6f8a; font-size: 13.5px; }
+
+  .menu-movil { display: none; }
+  @media (max-width: 860px) {
+    .marco { grid-template-columns: minmax(0, 1fr); }
+    :not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+    .flujo { flex-direction: column; }
+    .flecha { transform: rotate(90deg); align-self: center; line-height: 1; }
+    nav.indice { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--borde); display: none; }
+    nav.indice.abierto { display: block; }
+    .menu-movil {
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 5; padding: 12px 20px;
+      background: #0d1420; border-bottom: 1px solid var(--borde);
+    }
+    .menu-movil button { background: var(--panel-2); color: var(--texto); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 12px; }
+    main { padding-top: 28px; }
+    .fila { grid-template-columns: 110px repeat(6, 1fr); font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="menu-movil">
+  <span class="marca"><span class="punto"></span>Colivri 360</span>
+  <button type="button" id="btn-menu">Índice</button>
+</div>
+
+<div class="marco">
+<nav class="indice" id="indice">
+  <div class="marca"><span class="punto"></span>Colivri 360</div>
+  <p class="subtitulo-marca">Guía de contenido</p>
+  <ol>
+    <li><a href="#como-funciona">Cómo funciona</a></li>
+    <li><a href="#preparar">Preparar el computador</a></li>
+    <li><a href="#carpetas">Dónde está cada cosa</a></li>
+    <li><a href="#semana">Subir las fotos de la semana</a></li>
+    <li><a href="#alinear">Alinear las semanas</a></li>
+    <li><a href="#pois">POIs: fijos, temporales y variables</a></li>
+    <li><a href="#ubicar">Ubicar un POI en la foto</a></li>
+    <li><a href="#categorias">Categorías de POI</a></li>
+    <li><a href="#puntos">Agregar un punto nuevo</a></li>
+    <li><a href="#recorridos">Recorridos guiados</a></li>
+    <li><a href="#audio">Narración y audios</a></li>
+    <li><a href="#publicar">Publicar el sitio</a></li>
+    <li><a href="#errores">Errores frecuentes</a></li>
+    <li><a href="#comandos">Todos los comandos</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="portada">
+  <h1>Guía de contenido del tour 360 de Colivri</h1>
+  <p>Cómo agregar fotos semanales, puntos, POIs y recorridos guiados al tour del
+  laboratorio. No hace falta saber programar: todo se hace copiando archivos y
+  editando JSON.</p>
+</header>
+
+<!-- ============================================================ 1 -->
+<section id="como-funciona">
+  <h2><span class="num">1</span>Cómo funciona</h2>
+  <p>El tour muestra el laboratorio en fotos 360 tomadas desde <strong>puntos
+  fijos</strong> en los dos pisos. Cada punto se vuelve a fotografiar
+  <strong>cada semana</strong>, así que el visor permite cambiar de semana y
+  comparar dos semanas lado a lado.</p>
+
+  <p>Todo lo que cambia con el tiempo vive en la carpeta <code>contenido/</code>.
+  Un programa, el <em>compilador</em>, lee esa carpeta, revisa que no haya
+  errores y genera <code>data.js</code>, que es lo que lee la página.</p>
+
+  <div class="flujo">
+    <div class="caja"><b>contenido/</b><span>fotos, POIs, recorridos (lo que se edita)</span></div>
+    <div class="flecha">→</div>
+    <div class="caja"><b>compilar_tour.py</b><span>valida y arma los datos</span></div>
+    <div class="flecha">→</div>
+    <div class="caja"><b>data.js</b><span>generado, no se edita</span></div>
+    <div class="flecha">→</div>
+    <div class="caja"><b>index.html</b><span>el visor que ve la gente</span></div>
+  </div>
+
+  <div class="nota bien">
+    <strong>La regla de oro</strong>
+    <p>Agregar una foto, un POI, un punto o un recorrido es <strong>editar
+    archivos dentro de <code>contenido/</code></strong>. Nunca hace falta tocar
+    el código (<code>app.js</code>, <code>recorrido.js</code>, etc.).</p>
+  </div>
+
+  <p>Si algo está mal (una foto sin fecha, un POI incompleto, un recorrido que
+  apunta a un punto inexistente), el compilador <strong>no escribe nada</strong>
+  y lista todos los errores juntos. Así nunca se publica una versión rota.</p>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="preparar">
+  <h2><span class="num">2</span>Preparar el computador</h2>
+  <p>Solo hace falta <strong>Python 3</strong> y <strong>git</strong>. El
+  compilador y el servidor local no necesitan nada más.</p>
+
+  <ol class="pasos">
+    <li><strong>Pedir acceso al repositorio</strong>
+      El repositorio es privado: hay que pedirle al responsable que te agregue
+      como colaborador en GitHub.</li>
+    <li><strong>Clonarlo</strong>
+      Clonar en una carpeta <em>fuera</em> de OneDrive o Dropbox: la
+      sincronización y git se pisan y pueden corromper el repositorio.</li>
+    <li><strong>Abrir el tour en local</strong>
+      <code>servir.py</code> compila y abre el navegador en
+      <code>http://localhost:8080</code>.</li>
+  </ol>
+
+  <div class="bloque"><span class="etiqueta">terminal</span><pre><span class="p">&gt;</span> git clone https://github.com/Paulpaffen/colivri-360.git
+<span class="p">&gt;</span> cd colivri-360
+<span class="p">&gt;</span> py servir.py</pre></div>
+
+  <div class="nota">
+    <strong>Windows: <code>py</code>, no <code>python</code></strong>
+    <p>En Windows los comandos usan <code>py</code>. En Mac o Linux, cambiar
+    <code>py</code> por <code>python3</code>.</p>
+  </div>
+  <div class="nota ojo">
+    <strong>No abrir index.html con doble clic</strong>
+    <p>Con <code>file://</code> el navegador bloquea las fotos. Siempre usar
+    <code>py servir.py</code> (o cualquier servidor web).</p>
+  </div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="carpetas">
+  <h2><span class="num">3</span>Dónde está cada cosa</h2>
+<div class="bloque"><pre>contenido/                   <span class="c">← lo único que se edita a mano</span>
+├─ pisos.json                <span class="c">nombre, plano y tamaño de cada piso</span>
+├─ categorias.json           <span class="c">categorías de POI: etiqueta y color</span>
+├─ recorridos/
+│  ├─ general.json           <span class="c">recorrido de todo el lab (3 / 10 / 15 min)</span>
+│  ├─ robots.json            <span class="c">recorrido temático, con segundos exactos</span>
+│  └─ audio/                 <span class="c">narraciones .mp3</span>
+└─ puntos/
+   ├─ colivri-a/
+   │  ├─ punto.json          <span class="c">nombre, piso, posición en el plano</span>
+   │  ├─ fotos/              <span class="c">una foto 360 por semana</span>
+   │  └─ pois/
+   │     ├─ fijos.json       <span class="c">POIs fijos y temporales</span>
+   │     └─ variables/
+   │        └─ 2026-W44.json <span class="c">POIs solo de esa semana</span>
+   └─ colivri-b/ … colivri-f/
+
+compilar_tour.py             <span class="c">contenido/ → data.js</span>
+servir.py                    <span class="c">compila y abre el tour en local</span>
+publicar.py                  <span class="c">arma el .zip para subir a un hosting</span>
+herramientas/                <span class="c">alinear semanas, generar audios...</span>
+data.js                      <span class="c">GENERADO: no editar</span></pre></div>
+
+  <h3>Los puntos actuales</h3>
+  <div class="tabla"><table>
+    <tr><th>Carpeta</th><th>Nombre</th><th>Piso</th></tr>
+    <tr><td><code>colivri-a</code></td><td>Mezanine oriental</td><td>2</td></tr>
+    <tr><td><code>colivri-b</code></td><td>Mezanine norte</td><td>2</td></tr>
+    <tr><td><code>colivri-c</code></td><td>Omni VR y puestos</td><td>1</td></tr>
+    <tr><td><code>colivri-d</code></td><td>Cinta y bodega</td><td>1</td></tr>
+    <tr><td><code>colivri-e</code></td><td>Escaleras y pantallas</td><td>1</td></tr>
+    <tr><td><code>colivri-f</code></td><td>Puestos sur-oriente</td><td>1</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="semana">
+  <h2><span class="num">4</span>Subir las fotos de la semana</h2>
+  <p>Esto es lo que se hace cada semana, después de la sesión de fotos.</p>
+
+  <ol class="pasos">
+    <li><strong>Exportar las fotos 360</strong>
+      Desde la app de la cámara, exportar cada captura como <strong>JPEG
+      equirectangular 2:1</strong> (por ejemplo 5984 × 2992), conservando los
+      metadatos EXIF.</li>
+    <li><strong>Copiar cada foto en la carpeta de su punto</strong>
+      <code>contenido/puntos/&lt;punto&gt;/fotos/</code>. El nombre del archivo
+      da igual: <code>IMG_20261026_171358_00_040.jpg</code> está perfecto.</li>
+    <li><strong>(Opcional) POIs de la semana</strong>
+      Si esa semana hay algo para señalar, ver <a href="#pois">POIs</a>.</li>
+    <li><strong>Alinear con las semanas anteriores</strong>
+      Ver <a href="#alinear">Alinear las semanas</a>.</li>
+    <li><strong>Validar y compilar</strong></li>
+  </ol>
+
+<div class="bloque"><span class="etiqueta">terminal</span><pre><span class="p">&gt;</span> py compilar_tour.py check     <span class="c"># revisa, no escribe nada</span>
+<span class="p">&gt;</span> py compilar_tour.py build     <span class="c"># genera data.js</span>
+<span class="p">&gt;</span> py servir.py --sin-compilar   <span class="c"># mirar el resultado</span></pre></div>
+
+  <ol class="pasos" start="6" style="counter-reset: paso 5">
+    <li><strong>Guardar en git</strong>
+      <code>data.js</code> también se sube: el hosting no ejecuta el
+      compilador.</li>
+  </ol>
+<div class="bloque"><span class="etiqueta">terminal</span><pre><span class="p">&gt;</span> git add -A
+<span class="p">&gt;</span> git commit -m "Semana 2026-W49: fotos de los 6 puntos"
+<span class="p">&gt;</span> git push</pre></div>
+
+  <div class="nota bien">
+    <strong>La semana sale sola de la foto</strong>
+    <p>La semana ISO (<code>2026-W49</code>) se lee de la fecha de captura
+    guardada en la foto (EXIF <code>DateTimeOriginal</code>). No se escribe en
+    ningún lado, y no importa el nombre del archivo ni cuándo se copió.</p>
+  </div>
+
+  <div class="tabla"><table>
+    <tr><th>Situación</th><th>Qué hace el compilador</th></tr>
+    <tr><td>Foto sin fecha EXIF</td><td><strong>Error.</strong> Pasa si la foto se editó con un programa que borra los metadatos.</td></tr>
+    <tr><td>Dos fotos del mismo punto en la misma semana</td><td><strong>Error.</strong> Lista las dos; hay que borrar o mover una.</td></tr>
+    <tr><td>Foto que no es 2:1</td><td><strong>Error.</strong> No es una foto 360 equirectangular.</td></tr>
+    <tr><td>Un punto sin foto esta semana</td><td>Nada: el punto sigue mostrando su última foto.</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="alinear">
+  <h2><span class="num">5</span>Alinear las semanas</h2>
+  <p>La cámara nunca queda girada exactamente igual de una semana a otra. Si no
+  se corrige, al cambiar de semana la vista "salta" y los POIs apuntan un poco
+  al costado. La herramienta <code>alinear_semanas.py</code> mide el giro de cada
+  foto respecto a la semana más reciente y lo guarda en <code>punto.json</code>.
+  La foto no se modifica.</p>
+
+<div class="bloque"><span class="etiqueta">terminal</span><pre><span class="p">&gt;</span> py -m pip install numpy pillow                       <span class="c"># una sola vez</span>
+<span class="p">&gt;</span> py herramientas/alinear_semanas.py --excluir 2026-W37             <span class="c"># muestra qué haría</span>
+<span class="p">&gt;</span> py herramientas/alinear_semanas.py --excluir 2026-W37 --aplicar   <span class="c"># lo escribe</span></pre></div>
+
+  <p>El resultado queda así en <code>punto.json</code>:</p>
+<div class="bloque"><span class="etiqueta">contenido/puntos/colivri-f/punto.json</span><pre>{
+  <span class="k">"id"</span>: <span class="s">"colivri-f"</span>,
+  <span class="k">"nombre"</span>: <span class="s">"Puestos sur-oriente"</span>,
+  <span class="k">"piso"</span>: <span class="n">1</span>,
+  <span class="k">"x"</span>: <span class="n">620</span>,
+  <span class="k">"y"</span>: <span class="n">545</span>,
+  <span class="k">"heading"</span>: <span class="n">90</span>,
+  <span class="k">"giros"</span>: {
+    <span class="k">"IMG_20260923_173230_00_012.jpg"</span>: <span class="n">8.0</span>,
+    <span class="k">"IMG_20261026_171358_00_040.jpg"</span>: <span class="n">-3.5</span>
+  }
+}</pre></div>
+  <div class="nota ojo">
+    <strong>Si dice REVISAR</strong>
+    <p>Si la cámara cambió de lugar, la medida no es confiable. En ese caso,
+    comparar las dos semanas en el visor y ajustar el número a mano (positivo =
+    el contenido de la foto se corre a la derecha). La semana 37 se excluye
+    porque se tomó antes del protocolo, desde otra posición.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="pois">
+  <h2><span class="num">6</span>POIs: fijos, temporales y variables</h2>
+  <p>Un <strong>POI</strong> (punto de interés) es una etiqueta dentro de la
+  foto. Al tocarla se abre una ficha con título, texto y dato clave. Hay tres
+  clases, según en qué semanas aparecen:</p>
+
+  <div class="rejilla">
+    <div class="tarjeta"><h4 style="color:var(--acento)">Fijo</h4><p>Está siempre: la escalera, la cinta transportadora. Va en <code>fijos.json</code>.</p></div>
+    <div class="tarjeta"><h4 style="color:var(--aviso)">Temporal</h4><p>Está un tramo de semanas: un robot que llegó, un equipo que se fue. Va en <code>fijos.json</code> con <code>desde</code> y/o <code>hasta</code>.</p></div>
+    <div class="tarjeta"><h4 style="color:var(--acento-2)">Variable</h4><p>Solo una semana: una decoración, un evento. Va en <code>variables/&lt;semana&gt;.json</code>.</p></div>
+  </div>
+
+  <div class="semanas" aria-label="Ejemplo de en qué semanas aparece cada clase de POI">
+    <div class="fila cab"><div>POI</div><div>W37</div><div>W38</div><div>W39</div><div>W42</div><div>W44</div><div>W49</div></div>
+    <div class="fila"><div>escalera (fijo)</div><div class="si">✓</div><div class="si">✓</div><div class="si">✓</div><div class="si">✓</div><div class="si">✓</div><div class="si">✓</div></div>
+    <div class="fila"><div>aura · hasta W44</div><div class="si-t">✓</div><div class="si-t">✓</div><div class="si-t">✓</div><div class="si-t">✓</div><div class="si-t">✓</div><div></div></div>
+    <div class="fila"><div>tv · desde W44</div><div></div><div></div><div></div><div></div><div class="si-t">✓</div><div class="si-t">✓</div></div>
+    <div class="fila"><div>peppers · W38.json</div><div></div><div class="si-v">✓</div><div></div><div></div><div></div><div></div></div>
+  </div>
+
+  <h3>POI fijo</h3>
+<div class="bloque"><span class="etiqueta">contenido/puntos/colivri-e/pois/fijos.json</span><pre>[
+  {
+    <span class="k">"id"</span>: <span class="s">"escalera"</span>,
+    <span class="k">"titulo"</span>: <span class="s">"Escaleras"</span>,
+    <span class="k">"categoria"</span>: <span class="s">"infraestructura"</span>,
+    <span class="k">"texto"</span>: <span class="s">"Única conexión entre el piso 1 y el mezanine."</span>,
+    <span class="k">"datos_clave"</span>: <span class="s">"Acceso al piso 2"</span>,
+    <span class="k">"ath"</span>: <span class="n">66</span>,
+    <span class="k">"atv"</span>: <span class="n">19.6</span>
+  }
+]</pre></div>
+
+  <div class="tabla"><table>
+    <tr><th>Campo</th><th>Obligatorio</th><th>Qué es</th></tr>
+    <tr><td><code>id</code></td><td>sí</td><td>Identificador único dentro del punto, sin espacios (<code>brazo-colaborativo</code>). Los recorridos usan este id.</td></tr>
+    <tr><td><code>titulo</code></td><td>sí</td><td>Lo que se lee en la etiqueta.</td></tr>
+    <tr><td><code>texto</code></td><td>sí</td><td>La descripción de la ficha.</td></tr>
+    <tr><td><code>ath</code>, <code>atv</code></td><td>sí</td><td>Dónde está en la foto, en grados. Ver <a href="#ubicar">Ubicar un POI</a>.</td></tr>
+    <tr><td><code>categoria</code></td><td>no</td><td>Una de <code>categorias.json</code>. Por defecto <code>general</code>.</td></tr>
+    <tr><td><code>datos_clave</code></td><td>no</td><td>Un dato corto destacado en la ficha.</td></tr>
+    <tr><td><code>desde</code>, <code>hasta</code></td><td>no</td><td>Solo en <code>fijos.json</code>: lo vuelven temporal.</td></tr>
+  </table></div>
+
+  <h3>POI temporal: algo que se fue o que llegó</h3>
+  <p>Cuando algo que era fijo <strong>deja de estar</strong>, no se borra: se
+  le agrega <code>hasta</code> con la última semana en que estuvo. Las semanas
+  viejas lo siguen mostrando y las nuevas no.</p>
+<div class="bloque"><span class="etiqueta">contenido/puntos/colivri-f/pois/fijos.json</span><pre>{
+  <span class="k">"id"</span>: <span class="s">"aura"</span>,
+  <span class="k">"titulo"</span>: <span class="s">"Robot Aura"</span>,
+  <span class="k">"categoria"</span>: <span class="s">"tecnologia"</span>,
+  <span class="k">"texto"</span>: <span class="s">"Robot humanoide del laboratorio."</span>,
+  <span class="k">"ath"</span>: <span class="n">103</span>,
+  <span class="k">"atv"</span>: <span class="n">-8</span>,
+  <span class="k">"hasta"</span>: <span class="s">"2026-W44"</span>     <span class="c">← desde la W45 ya no aparece</span>
+}</pre></div>
+  <p>Al revés, algo que <strong>llegó para quedarse</strong> lleva
+  <code>desde</code>, y así no hay que repetirlo en cada semana. Se pueden usar
+  los dos juntos; las dos puntas se incluyen.</p>
+<div class="bloque"><pre>{ <span class="k">"id"</span>: <span class="s">"televisor-pared-verde"</span>, <span class="c">…</span>, <span class="k">"desde"</span>: <span class="s">"2026-W44"</span> }
+{ <span class="k">"id"</span>: <span class="s">"prototipo-feria"</span>, <span class="c">…</span>, <span class="k">"desde"</span>: <span class="s">"2026-W40"</span>, <span class="k">"hasta"</span>: <span class="s">"2026-W43"</span> }</pre></div>
+
+  <h3>POI variable: solo esa semana</h3>
+  <p>Se crea un archivo con el nombre de la semana dentro de
+  <code>pois/variables/</code>. Tiene el mismo formato que
+  <code>fijos.json</code> (sin <code>desde</code>/<code>hasta</code>).</p>
+<div class="bloque"><span class="etiqueta">contenido/puntos/colivri-a/pois/variables/2026-W44.json</span><pre>[
+  {
+    <span class="k">"id"</span>: <span class="s">"decoracion-halloween"</span>,
+    <span class="k">"titulo"</span>: <span class="s">"Decoración de Halloween"</span>,
+    <span class="k">"categoria"</span>: <span class="s">"general"</span>,
+    <span class="k">"texto"</span>: <span class="s">"La baranda del mezanine se llenó de telarañas y murciélagos."</span>,
+    <span class="k">"ath"</span>: <span class="n">-145</span>,
+    <span class="k">"atv"</span>: <span class="n">18</span>
+  }
+]</pre></div>
+
+  <div class="nota">
+    <strong>Si algo se movió de lugar</strong>
+    <p>Un POI variable con el <strong>mismo <code>id</code></strong> que uno fijo
+    lo reemplaza esa semana. Sirve para corregir la posición de algo que se
+    movió solo por esa semana (el compilador avisa que lo está reemplazando). Si
+    se movió para siempre, cambiar <code>ath</code>/<code>atv</code> en
+    <code>fijos.json</code>, o cerrar el viejo con <code>hasta</code> y crear uno
+    nuevo con <code>desde</code>.</p>
+  </div>
+
+  <details>
+    <summary>¿Cuál uso? Resumen rápido</summary>
+    <div>
+      <ul>
+        <li>¿Está y va a seguir estando? → <strong>fijo</strong>.</li>
+        <li>¿Se fue? → agregarle <code>"hasta"</code> en <code>fijos.json</code>. No borrarlo: las semanas viejas lo muestran.</li>
+        <li>¿Llegó y se va a quedar un tiempo? → <code>"desde"</code> en <code>fijos.json</code>.</li>
+        <li>¿Es algo de una sola semana? → <code>variables/&lt;semana&gt;.json</code>.</li>
+      </ul>
+    </div>
+  </details>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="ubicar">
+  <h2><span class="num">7</span>Ubicar un POI en la foto</h2>
+  <p><code>ath</code> es el ángulo horizontal (−180 a 180, positivo hacia la
+  derecha) y <code>atv</code> el vertical (−90 a 90, <strong>positivo hacia
+  abajo</strong>). No hace falta calcularlos:</p>
+  <ol class="pasos">
+    <li><strong>Abrir el tour en local</strong> con <code>py servir.py</code> e ir al punto y la semana.</li>
+    <li><strong>Centrar el objeto</strong> en la pantalla, arrastrando la foto.</li>
+    <li><strong>Apretar el botón <code>ath/atv</code></strong> (abajo a la derecha). Copia al portapapeles algo como <code>"ath": 103.4, "atv": -8.1</code>.</li>
+    <li><strong>Pegarlo en el JSON</strong> del POI y volver a compilar.</li>
+  </ol>
+  <div class="nota">
+    <strong>Una posición para todas las semanas</strong>
+    <p>Con las semanas alineadas (<a href="#alinear">sección 5</a>), el mismo
+    <code>ath</code>/<code>atv</code> apunta al mismo objeto en todas las
+    fotos. Por eso un POI fijo no necesita una posición por semana.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="categorias">
+  <h2><span class="num">8</span>Categorías de POI</h2>
+  <p>La categoría define la etiqueta y el color de la ficha. Están en
+  <code>contenido/categorias.json</code>; para crear una nueva, agregar una
+  línea:</p>
+<div class="bloque"><span class="etiqueta">contenido/categorias.json</span><pre>{
+  <span class="k">"tecnologia"</span>:      { <span class="k">"etiqueta"</span>: <span class="s">"Tecnología"</span>,      <span class="k">"color"</span>: <span class="s">"#8FB8FF"</span> },
+  <span class="k">"seguridad"</span>:       { <span class="k">"etiqueta"</span>: <span class="s">"Seguridad"</span>,       <span class="k">"color"</span>: <span class="s">"#FF8A7A"</span> },
+  <span class="k">"infraestructura"</span>: { <span class="k">"etiqueta"</span>: <span class="s">"Infraestructura"</span>, <span class="k">"color"</span>: <span class="s">"#E0B0A8"</span> },
+  <span class="k">"robotica"</span>:        { <span class="k">"etiqueta"</span>: <span class="s">"Robótica"</span>,        <span class="k">"color"</span>: <span class="s">"#C6A8F0"</span> },   <span class="c">← nueva</span>
+  <span class="k">"general"</span>:         { <span class="k">"etiqueta"</span>: <span class="s">"General"</span>,         <span class="k">"color"</span>: <span class="s">"#D6E0EE"</span> }
+}</pre></div>
+  <p>La clave (<code>robotica</code>) es la que va en el campo
+  <code>categoria</code> de los POIs: minúsculas, sin tildes ni espacios. Un POI
+  con una categoría que no está en este archivo es un error, para que un error
+  de tipeo no pase desapercibido. <code>general</code> tiene que existir
+  siempre.</p>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="puntos">
+  <h2><span class="num">9</span>Agregar un punto nuevo</h2>
+  <p>Un punto es un lugar fijo desde donde se fotografía cada semana. Para
+  crear uno:</p>
+<div class="bloque"><span class="etiqueta">terminal</span><pre><span class="p">&gt;</span> py compilar_tour.py new-punto colivri-g</pre></div>
+  <p>Eso crea la carpeta con sus subcarpetas y un <code>punto.json</code> de
+  plantilla para completar:</p>
+<div class="bloque"><span class="etiqueta">contenido/puntos/colivri-g/punto.json</span><pre>{
+  <span class="k">"id"</span>: <span class="s">"colivri-g"</span>,
+  <span class="k">"nombre"</span>: <span class="s">"Sala de reuniones"</span>,   <span class="c">← lo que se ve en el mapa</span>
+  <span class="k">"piso"</span>: <span class="n">1</span>,                       <span class="c">← una clave de pisos.json</span>
+  <span class="k">"x"</span>: <span class="n">500</span>,                        <span class="c">← posición en el plano (0–1000)</span>
+  <span class="k">"y"</span>: <span class="n">350</span>,                        <span class="c">← posición en el plano (0–700)</span>
+  <span class="k">"heading"</span>: <span class="n">0</span>                     <span class="c">← hacia dónde mira el centro de la foto</span>
+}</pre></div>
+  <div class="tabla"><table>
+    <tr><th>Campo</th><th>Cómo sacarlo</th></tr>
+    <tr><td><code>x</code>, <code>y</code></td><td>Coordenadas sobre el plano del piso (<code>assets/plano-piso-N.svg</code>), que mide 1000 × 700. (0, 0) es la esquina de arriba a la izquierda.</td></tr>
+    <tr><td><code>heading</code></td><td>En grados: 0 = hacia arriba del plano, 90 = hacia la derecha, en sentido horario. Es la dirección del cono que se dibuja en el minimapa; ajustarlo hasta que el cono apunte hacia donde mira el centro de la foto.</td></tr>
+  </table></div>
+  <p>Después: copiar la primera foto en <code>fotos/</code>, crear sus POIs,
+  agregarlo a algún recorrido (el compilador avisa si un punto con fotos no está
+  en ninguno) y hacer <code>check</code> + <code>build</code>.</p>
+  <div class="nota">
+    <strong>¿Un piso nuevo?</strong>
+    <p>También es contenido: agregarlo en <code>contenido/pisos.json</code> con
+    su plano SVG. La página crea la pestaña sola.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section id="recorridos">
+  <h2><span class="num">10</span>Recorridos guiados</h2>
+  <p>Un recorrido guiado mueve la cámara sola: pasa por los puntos, apunta a los
+  POIs (abriendo su ficha), hace panorámicas y compara semanas, con subtítulos
+  y narración. Cada recorrido es <strong>un archivo</strong> en
+  <code>contenido/recorridos/</code>, y el nombre del archivo es su id:
+  <code>robots.json</code> es el recorrido <code>robots</code>. Para crear uno
+  nuevo alcanza con agregar un archivo.</p>
+
+  <div class="rejilla">
+    <div class="tarjeta"><h4>A medida</h4><p>Elegís exactamente qué puntos, en qué orden, hacia dónde mira y <strong>cuántos segundos</strong> dura cada paso. Ideal para recorridos temáticos (robots, VR, seguridad...).</p></div>
+    <div class="tarjeta"><h4>Por tiempo</h4><p>Un mismo guion en varias duraciones (3, 10 y 15 min). Cada versión dura exactamente eso y el tiempo se reparte solo. Es el recorrido <code>general</code>.</p></div>
+  </div>
+
+  <h3>Un recorrido a medida, paso a paso</h3>
+<div class="bloque"><span class="etiqueta">contenido/recorridos/robots.json</span><pre>{
+  <span class="k">"titulo"</span>: <span class="s">"Robots del laboratorio"</span>,
+  <span class="k">"descripcion"</span>: <span class="s">"Un recorrido corto solo por los robots."</span>,
+  <span class="k">"orden"</span>: <span class="n">2</span>,                              <span class="c">← posición en la lista</span>
+  <span class="k">"paradas"</span>: [
+    {
+      <span class="k">"punto"</span>: <span class="s">"colivri-c"</span>,
+      <span class="k">"titulo"</span>: <span class="s">"Celda robótica"</span>,
+      <span class="k">"pasos"</span>: [
+        {
+          <span class="k">"tipo"</span>: <span class="s">"panoramica"</span>,             <span class="c">← vuelta lenta</span>
+          <span class="k">"segundos"</span>: <span class="n">14</span>,
+          <span class="k">"texto"</span>: <span class="s">"Este recorrido pasa solo por los robots de Colivrí."</span>,
+          <span class="k">"audio"</span>: <span class="s">"audio/robots/01.mp3"</span>
+        },
+        {
+          <span class="k">"tipo"</span>: <span class="s">"poi"</span>,                    <span class="c">← apunta a un POI y abre su ficha</span>
+          <span class="k">"poi"</span>: <span class="s">"celda-robotica"</span>,
+          <span class="k">"segundos"</span>: <span class="n">22</span>,
+          <span class="k">"texto"</span>: <span class="s">"Aquí están los bancos de automatización..."</span>
+        },
+        {
+          <span class="k">"tipo"</span>: <span class="s">"vista"</span>,                  <span class="c">← apunta a un lugar sin POI</span>
+          <span class="k">"ath"</span>: <span class="n">-150</span>, <span class="k">"atv"</span>: <span class="n">10</span>, <span class="k">"fov"</span>: <span class="n">70</span>,
+          <span class="k">"segundos"</span>: <span class="n">10</span>,
+          <span class="k">"texto"</span>: <span class="s">"Y al fondo, la zona de pruebas."</span>
+        }
+      ]
+    },
+    {
+      <span class="k">"punto"</span>: <span class="s">"colivri-d"</span>,
+      <span class="k">"pasos"</span>: [
+        { <span class="k">"tipo"</span>: <span class="s">"poi"</span>, <span class="k">"poi"</span>: <span class="s">"brazo-colaborativo"</span>, <span class="k">"segundos"</span>: <span class="n">20</span>, <span class="k">"texto"</span>: <span class="s">"..."</span> },
+        { <span class="k">"tipo"</span>: <span class="s">"comparar"</span>, <span class="k">"poi"</span>: <span class="s">"cinta-transportadora"</span>, <span class="k">"segundos"</span>: <span class="n">25</span>,
+          <span class="k">"texto"</span>: <span class="s">"Así estaba esta zona la semana anterior."</span> }
+      ]
+    }
+  ]
+}</pre></div>
+
+  <h3>Tipos de paso</h3>
+  <div class="tabla"><table>
+    <tr><th>tipo</th><th>Qué hace la cámara</th><th>Necesita</th></tr>
+    <tr><td><code>panoramica</code></td><td>Una vuelta lenta alrededor del punto.</td><td>nada</td></tr>
+    <tr><td><code>poi</code></td><td>Apunta al POI y abre su ficha.</td><td><code>poi</code></td></tr>
+    <tr><td><code>vista</code></td><td>Apunta a un lugar.</td><td><code>ath</code>/<code>atv</code> (o <code>poi</code>, sin abrir la ficha)</td></tr>
+    <tr><td><code>comparar</code></td><td>Entra en modo Comparar y barre el divisor entre dos semanas.</td><td>opcional: <code>con</code> y <code>poi</code> o <code>ath</code>/<code>atv</code></td></tr>
+  </table></div>
+
+  <h3>Todos los campos</h3>
+  <div class="tabla"><table>
+    <tr><th>Campo</th><th>Dónde</th><th>Qué hace</th></tr>
+    <tr><td><code>titulo</code>, <code>descripcion</code></td><td>recorrido</td><td>Lo que se ve en el selector.</td></tr>
+    <tr><td><code>orden</code></td><td>recorrido</td><td>Posición en el selector (menor = más arriba).</td></tr>
+    <tr><td><code>oculto</code></td><td>recorrido</td><td><code>true</code>: no sale en el selector, pero se abre por URL. Para borradores o pantallas de exhibición.</td></tr>
+    <tr><td><code>semana</code></td><td>recorrido, parada o paso</td><td>Qué foto se muestra. Por defecto, la más reciente (ver abajo).</td></tr>
+    <tr><td><code>titulo</code></td><td>parada</td><td>Opcional; por defecto, el nombre del punto.</td></tr>
+    <tr><td><code>segundos</code></td><td>paso</td><td>Cuánto dura el paso.</td></tr>
+    <tr><td><code>poi</code></td><td>paso</td><td>El <code>id</code> de un POI del punto.</td></tr>
+    <tr><td><code>ath</code>, <code>atv</code>, <code>fov</code></td><td>paso</td><td>Hacia dónde mira y con cuánto zoom (<code>fov</code> menor = más cerca; 100 es lo normal, 60 es bastante cerca).</td></tr>
+    <tr><td><code>con</code></td><td>paso <code>comparar</code></td><td>Contra qué semana compara. Por defecto, <code>"anterior"</code>.</td></tr>
+    <tr><td><code>texto</code></td><td>paso</td><td>Subtítulo y guion de la narración.</td></tr>
+    <tr><td><code>audio</code></td><td>paso</td><td>Opcional. Archivo dentro de <code>contenido/recorridos/audio/</code>.</td></tr>
+  </table></div>
+
+  <h3>Las semanas: siempre las más recientes</h3>
+  <p>Si un paso no dice <code>semana</code>, muestra <strong>la foto más
+  reciente</strong> de su punto. Así los recorridos se actualizan solos cada
+  semana, sin tocar nada. Cuando hace falta otra semana:</p>
+  <div class="tabla"><table>
+    <tr><th>Valor de <code>semana</code> o <code>con</code></th><th>Significa</th></tr>
+    <tr><td><code>"ultima"</code></td><td>La foto más reciente del punto (el valor por defecto).</td></tr>
+    <tr><td><code>"ultima-1"</code>, <code>"ultima-2"</code></td><td>Una, dos… semanas capturadas antes de la última.</td></tr>
+    <tr><td><code>"anterior"</code></td><td>La semana anterior a la del paso. Es lo normal en <code>con</code>.</td></tr>
+    <tr><td><code>"primera"</code></td><td>La foto más antigua del punto.</td></tr>
+    <tr><td><code>"2026-W38"</code></td><td>Esa semana exacta. Por ejemplo, para mostrar un POI variable de esa semana.</td></tr>
+  </table></div>
+
+  <div class="nota bien">
+    <strong>Cuando el laboratorio cambia, el recorrido sigue andando</strong>
+    <p>Si un paso apunta a un POI que ya no está en la última semana (por
+    ejemplo, a Aura después de ponerle <code>"hasta"</code>), ese paso
+    <strong>se omite</strong> con un aviso y su tiempo se reparte entre los
+    demás. Con una semana exacta (<code>"2026-W38"</code>), en cambio, el POI
+    tiene que existir en esa semana: si no, es un error.</p>
+  </div>
+  <div class="nota ojo">
+    <strong>Textos que nombran una semana</strong>
+    <p>Si el texto dice "a la izquierda, la semana treinta y nueve", el paso
+    tiene que usar <code>"con": "2026-W39"</code>, no <code>"anterior"</code>:
+    si no, dentro de unas semanas el texto y la foto ya no coinciden.</p>
+  </div>
+
+  <h3>Recorridos por tiempo (3, 10, 15 minutos)</h3>
+  <p>Llevan <code>versiones</code>. En vez de <code>segundos</code>, cada paso
+  dice desde qué versión aparece (<code>desde</code>) y cuánto tiempo se lleva
+  respecto de los demás (<code>peso</code>). El compilador reparte la duración
+  de cada versión entre sus pasos, así que agregar un paso acorta un poco los
+  demás en vez de alargar el recorrido.</p>
+<div class="bloque"><span class="etiqueta">contenido/recorridos/general.json (resumido)</span><pre>{
+  <span class="k">"titulo"</span>: <span class="s">"Recorrido guiado por Colivri"</span>,
+  <span class="k">"orden"</span>: <span class="n">1</span>,
+  <span class="k">"versiones"</span>: [
+    { <span class="k">"minutos"</span>: <span class="n">3</span>,  <span class="k">"nombre"</span>: <span class="s">"Express"</span>,  <span class="k">"descripcion"</span>: <span class="s">"Lo esencial."</span> },
+    { <span class="k">"minutos"</span>: <span class="n">10</span>, <span class="k">"nombre"</span>: <span class="s">"Estándar"</span>, <span class="k">"descripcion"</span>: <span class="s">"Los seis puntos."</span> },
+    { <span class="k">"minutos"</span>: <span class="n">15</span>, <span class="k">"nombre"</span>: <span class="s">"Completo"</span>, <span class="k">"descripcion"</span>: <span class="s">"Todo."</span> }
+  ],
+  <span class="k">"paradas"</span>: [
+    { <span class="k">"punto"</span>: <span class="s">"colivri-e"</span>, <span class="k">"pasos"</span>: [
+      { <span class="k">"tipo"</span>: <span class="s">"panoramica"</span>, <span class="k">"desde"</span>: <span class="n">3</span>, <span class="k">"peso"</span>: <span class="n">1.3</span>,
+        <span class="k">"texto"</span>: { <span class="k">"3"</span>: <span class="s">"Bienvenidos... (versión corta)"</span>,
+                   <span class="k">"10"</span>: <span class="s">"Bienvenidos... (versión media)"</span>,
+                   <span class="k">"15"</span>: <span class="s">"Bienvenidos... (versión larga)"</span> },
+        <span class="k">"audio"</span>: { <span class="k">"3"</span>: <span class="s">"audio/03-01.mp3"</span>, <span class="k">"10"</span>: <span class="s">"audio/10-01.mp3"</span>, <span class="k">"15"</span>: <span class="s">"audio/15-01.mp3"</span> } },
+      { <span class="k">"tipo"</span>: <span class="s">"poi"</span>, <span class="k">"poi"</span>: <span class="s">"escalera"</span>, <span class="k">"desde"</span>: <span class="n">10</span>,
+        <span class="k">"texto"</span>: <span class="s">"Esta escalera es la única conexión..."</span> }   <span class="c">← solo en 10 y 15</span>
+    ]}
+  ]
+}</pre></div>
+  <div class="tabla"><table>
+    <tr><th>Campo</th><th>Qué hace</th></tr>
+    <tr><td><code>desde</code></td><td>La versión más corta que incluye el paso: <code>3</code> = en todas, <code>10</code> = en 10 y 15, <code>15</code> = solo en la completa.</td></tr>
+    <tr><td><code>peso</code></td><td>Cuánto tiempo se lleva respecto de los demás (por defecto 1; 1.5 = 50% más).</td></tr>
+    <tr><td><code>segundos</code></td><td>También se puede usar: el paso dura eso en todas las versiones y el resto se reparte por <code>peso</code>.</td></tr>
+    <tr><td><code>texto</code>, <code>audio</code></td><td>Uno por versión (<code>{"3": …, "10": …}</code>) o un texto simple que vale para todas.</td></tr>
+  </table></div>
+
+  <h3>Abrir un recorrido por enlace</h3>
+<div class="bloque"><pre>index.html?recorrido=robots        <span class="c">← un recorrido a medida</span>
+index.html?recorrido=general:10    <span class="c">← la versión de 10 minutos del general</span>
+index.html?recorrido=10            <span class="c">← la versión de 10 min del primer recorrido que la tenga</span></pre></div>
+  <p>Útil para una pantalla de exhibición: el recorrido arranca solo al abrir la
+  página. Funciona también con los recorridos <code>oculto</code>.</p>
+  <p class="tl">Durante el recorrido: <kbd>Espacio</kbd> pausa, <kbd>←</kbd>
+  <kbd>→</kbd> saltan de paso y <kbd>Esc</kbd> sale. Si alguien arrastra la
+  foto, el recorrido se pausa.</p>
+</section>
+
+<!-- ============================================================ 11 -->
+<section id="audio">
+  <h2><span class="num">11</span>Narración y audios</h2>
+  <p>El audio es opcional: un paso sin audio se cuenta solo con subtítulos, y
+  un audio que todavía no existe <strong>no es un error</strong> (el compilador
+  avisa cuántos faltan). Hay dos formas de tenerlos:</p>
+
+  <h3>A. Voz sintética (automático)</h3>
+<div class="bloque"><span class="etiqueta">terminal</span><pre><span class="p">&gt;</span> py -m pip install edge-tts                             <span class="c"># una sola vez</span>
+<span class="p">&gt;</span> py herramientas/generar_audios.py                      <span class="c"># todos los que falten</span>
+<span class="p">&gt;</span> py herramientas/generar_audios.py --recorrido robots   <span class="c"># solo un recorrido</span>
+<span class="p">&gt;</span> py herramientas/generar_audios.py --forzar             <span class="c"># regenerar después de cambiar textos</span>
+<span class="p">&gt;</span> py compilar_tour.py build</pre></div>
+  <p>Lee el <code>texto</code> de cada paso y crea el archivo indicado en su
+  <code>audio</code>. Usa las voces de Microsoft, así que necesita internet (los
+  textos se envían a ese servicio). Para cambiar la voz:
+  <code>--voz es-CO-GonzaloNeural</code>.</p>
+
+  <h3>B. Grabación propia</h3>
+<div class="bloque"><span class="etiqueta">terminal</span><pre><span class="p">&gt;</span> py herramientas/exportar_narracion.py</pre></div>
+  <p>Genera <code>contenido/recorridos/narracion.md</code>, un guion con cada
+  paso: el texto, el nombre del archivo que hay que grabar, cuánto dura el paso
+  y si ya está grabado. Grabar cada bloque como un <code>.mp3</code> con ese
+  nombre y volver a compilar.</p>
+
+  <div class="nota ojo">
+    <strong>El audio no alarga el paso</strong>
+    <p>La duración la fija el guion. Si una grabación dura más que su paso, se
+    corta: <code>exportar_narracion.py</code> lo marca con <strong>NO
+    CABE</strong>. La solución es acortar el texto o subir los
+    <code>segundos</code> (o el <code>peso</code>).</p>
+  </div>
+</section>
+
+<!-- ============================================================ 12 -->
+<section id="publicar">
+  <h2><span class="num">12</span>Publicar el sitio</h2>
+  <p>El sitio es 100 % estático: no hay servidor ni base de datos. Para subirlo
+  se arma un paquete:</p>
+<div class="bloque"><span class="etiqueta">terminal</span><pre><span class="p">&gt;</span> py -m pip install pillow                 <span class="c"># una sola vez, para --max-ancho</span>
+<span class="p">&gt;</span> py publicar.py --max-ancho 4096</pre></div>
+  <p>Deja en <code>publicar/</code> un <code>.zip</code> con solo lo que el sitio
+  necesita. <code>--max-ancho 4096</code> achica las fotos <em>de la copia que
+  se sube</em> (de ~8 MB a ~1 MB cada una, para que carguen rápido); las
+  originales en <code>contenido/</code> no se tocan.</p>
+  <p>Para publicarlo, la forma más simple es <strong>Netlify Drop</strong>:
+  entrar a <code>app.netlify.com/drop</code> y arrastrar el zip. Para
+  actualizarlo, se vuelve a arrastrar el zip nuevo en <em>Deploys</em>.</p>
+</section>
+
+<!-- ============================================================ 13 -->
+<section id="errores">
+  <h2><span class="num">13</span>Errores frecuentes</h2>
+  <p>Los mensajes del compilador dicen el archivo y el problema. Los más
+  comunes:</p>
+
+  <details><summary>JSON invalido (linea 12, columna 5)</summary><div>
+    <p>Falta o sobra una coma, una comilla o una llave. Lo más común: una coma
+    después del último elemento de una lista o de un objeto.</p>
+<div class="bloque"><pre>{ <span class="k">"ath"</span>: <span class="n">10</span>, <span class="k">"atv"</span>: <span class="n">5</span>, }   <span class="c">← mal: coma antes de }</span>
+{ <span class="k">"ath"</span>: <span class="n">10</span>, <span class="k">"atv"</span>: <span class="n">5</span> }    <span class="c">← bien</span></pre></div>
+    <p>Un editor como VS Code marca estos errores en rojo apenas se escriben.</p>
+  </div></details>
+
+  <details><summary>sin fecha EXIF DateTimeOriginal</summary><div>
+    <p>La foto perdió sus metadatos (pasa al editarla con algunos programas o
+    al mandarla por WhatsApp). Volver a exportarla desde la app de la
+    cámara.</p>
+  </div></details>
+
+  <details><summary>semana 2026-W49 duplicada: 2 fotos caen en la misma semana</summary><div>
+    <p>Hay dos fotos del mismo punto tomadas la misma semana. Dejar solo la
+    buena: el compilador no elige por su cuenta.</p>
+  </div></details>
+
+  <details><summary>categoria 'Robotica' no esta en contenido/categorias.json</summary><div>
+    <p>La categoría no existe o está mal escrita. Agregarla a
+    <code>categorias.json</code> (<a href="#categorias">sección 8</a>) o
+    corregir el POI.</p>
+  </div></details>
+
+  <details><summary>el POI 'xxx' no existe en colivri-d_2026-W38</summary><div>
+    <p>Un paso de recorrido apunta a un POI que no está en esa semana. Revisar
+    que el <code>id</code> esté bien escrito (distingue mayúsculas) y que el POI
+    exista en la semana pedida.</p>
+  </div></details>
+
+  <details><summary>falta 'segundos' (el recorrido no tiene 'versiones')</summary><div>
+    <p>En un recorrido a medida, cada paso necesita <code>segundos</code>.</p>
+  </div></details>
+
+  <details><summary>Advertencia: se omite el paso</summary><div>
+    <p>No es un error: el POI de ese paso ya no está en la última semana (por
+    ejemplo, porque se le puso <code>hasta</code>). El recorrido funciona sin
+    ese paso. Si el texto de otro paso lo mencionaba, conviene revisarlo.</p>
+  </div></details>
+
+  <details><summary>Cambié algo y la página no lo muestra</summary><div>
+    <p>Faltó compilar (<code>py compilar_tour.py build</code>) o el navegador
+    guardó la versión vieja: recargar con <kbd>Ctrl</kbd>+<kbd>F5</kbd>.</p>
+  </div></details>
+</section>
+
+<!-- ============================================================ 14 -->
+<section id="comandos">
+  <h2><span class="num">14</span>Todos los comandos</h2>
+  <div class="tabla"><table>
+    <tr><th>Comando</th><th>Para qué</th></tr>
+    <tr><td><code>py compilar_tour.py check</code></td><td>Revisar el contenido sin escribir nada.</td></tr>
+    <tr><td><code>py compilar_tour.py build</code></td><td>Generar <code>data.js</code> (y el CHANGELOG).</td></tr>
+    <tr><td><code>py compilar_tour.py new-punto &lt;id&gt;</code></td><td>Crear un punto nuevo.</td></tr>
+    <tr><td><code>py servir.py</code></td><td>Compilar y abrir el tour en <code>localhost:8080</code>.</td></tr>
+    <tr><td><code>py servir.py --sin-compilar</code></td><td>Abrirlo sin compilar.</td></tr>
+    <tr><td><code>py herramientas/alinear_semanas.py --excluir 2026-W37 --aplicar</code></td><td>Alinear el giro de las fotos entre semanas.</td></tr>
+    <tr><td><code>py herramientas/generar_audios.py</code></td><td>Generar los audios que falten con voz sintética.</td></tr>
+    <tr><td><code>py herramientas/exportar_narracion.py</code></td><td>Escribir el guion de grabación.</td></tr>
+    <tr><td><code>py publicar.py --max-ancho 4096</code></td><td>Armar el zip para subir el sitio.</td></tr>
+  </table></div>
+</section>
+
+<footer>
+  Guía del tour 360 de Colivri · Laboratorio Colivri, Ingeniería de Sistemas y
+  Computación. Para el detalle técnico, ver el <code>README.md</code> del
+  repositorio.
+</footer>
+</main>
+</div>
+
+<script>
+  // botón "copiar" en cada bloque de código (sin el prompt "> " de la terminal)
+  document.querySelectorAll(".bloque").forEach(function (bloque) {
+    var pre = bloque.querySelector("pre");
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "copiar";
+    b.textContent = "Copiar";
+    b.addEventListener("click", function () {
+      var texto = pre.innerText.split("\n").map(function (l) {
+        return l.replace(/^> /, "").replace(/\s+(#|←).*$/, "");
+      }).join("\n").trim();
+      navigator.clipboard.writeText(texto).then(function () {
+        b.textContent = "Copiado";
+        setTimeout(function () { b.textContent = "Copiar"; }, 1600);
+      });
+    });
+    bloque.appendChild(b);
+  });
+
+  // índice: resaltar la sección visible
+  var enlaces = {};
+  document.querySelectorAll("nav.indice a").forEach(function (a) {
+    enlaces[a.getAttribute("href").slice(1)] = a;
+  });
+  var obs = new IntersectionObserver(function (entradas) {
+    entradas.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      Object.keys(enlaces).forEach(function (id) { enlaces[id].classList.remove("activo"); });
+      if (enlaces[e.target.id]) enlaces[e.target.id].classList.add("activo");
+    });
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  document.querySelectorAll("main section").forEach(function (s) { obs.observe(s); });
+
+  // índice plegable en pantallas chicas
+  var indice = document.getElementById("indice");
+  document.getElementById("btn-menu").addEventListener("click", function () {
+    indice.classList.toggle("abierto");
+  });
+  indice.addEventListener("click", function (e) {
+    if (e.target.tagName === "A") indice.classList.remove("abierto");
+  });
+</script>
+</body>
+</html>
